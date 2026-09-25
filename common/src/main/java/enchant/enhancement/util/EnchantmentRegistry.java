@@ -1,16 +1,19 @@
 package enchant.enhancement.util;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.enchantment.Enchantment;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class EnchantmentRegistry {
     
-    // 缓存已知的附魔ID，避免重复反射调用
-    private static final Map<Enchantment, ResourceLocation> ID_CACHE = new HashMap<>();
+    // 缓存已知的附魔ID，避免重复反射调用（客户端渲染线程与服务端线程都会访问，需线程安全）
+    private static final Map<Enchantment, ResourceLocation> ID_CACHE = new ConcurrentHashMap<>();
     
     // 常见附魔的中文名到ID的映射
     private static final Map<String, ResourceLocation> CHINESE_NAME_TO_ID = new HashMap<>();
@@ -63,8 +66,17 @@ public class EnchantmentRegistry {
         }
         
         // 检查缓存
-        if (ID_CACHE.containsKey(enchantment)) {
-            return ID_CACHE.get(enchantment);
+        ResourceLocation cached = ID_CACHE.get(enchantment);
+        if (cached != null) {
+            return cached;
+        }
+        
+        // 方法0: 直接从描述的翻译键解析（形如 "enchantment.minecraft.protection"）
+        // 这是唯一与语言无关的方式，专用服务端（英文/无客户端语言包）同样可用
+        ResourceLocation keyId = getIdFromDescriptionKey(enchantment);
+        if (keyId != null) {
+            ID_CACHE.put(enchantment, keyId);
+            return keyId;
         }
         
         // 方法1: 尝试多种可能的方法名获取描述ID
@@ -120,6 +132,25 @@ public class EnchantmentRegistry {
             return id;
         }
         
+        return null;
+    }
+    
+    /**
+     * 通过附魔描述的翻译键解析ID。
+     * 原版附魔的描述是形如 "enchantment.minecraft.protection" 的可翻译文本，
+     * 直接读取翻译键即可得到 "minecraft:protection"，不依赖当前语言。
+     * 之前依赖 Enchantment.toString()（已翻译后的显示名），在专用服务端上
+     * 语言包为英文/不存在，导致所有附魔都解析不出ID，功能全部失效。
+     */
+    private static ResourceLocation getIdFromDescriptionKey(Enchantment enchantment) {
+        try {
+            Component description = enchantment.description();
+            if (description != null && description.getContents() instanceof TranslatableContents translatable) {
+                return parseIdFromDescription(translatable.getKey(), enchantment);
+            }
+        } catch (Exception e) {
+            // 忽略，继续走后续兜底逻辑
+        }
         return null;
     }
     

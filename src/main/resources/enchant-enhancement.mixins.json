@@ -6,7 +6,8 @@
 		"EnchantmentMixin",
 		"EnchantmentCompatibilityMixin",
 		"PlayerEntityMixin",
-		"TridentAttackMixin"
+		"TridentAttackMixin",
+		"CombatRulesMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

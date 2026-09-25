@@ -35,6 +35,8 @@ public class EnchantmentConfig {
     private static boolean bowLootingEnchantment = true;
     private static boolean tridentEnchantmentExpansion = true;
     private static boolean infinityWithoutArrow = true;
+    // 保护类附魔的最大减伤比例（百分比，0-100）
+    private static int maxProtectionReduction = 90;
     private static boolean loaded = false;
     // 同步相关
     private static boolean isServer = false;
@@ -75,6 +77,7 @@ public class EnchantmentConfig {
             generalConfig.put("bowLootingEnchantment", bowLootingEnchantment);
             generalConfig.put("tridentEnchantmentExpansion", tridentEnchantmentExpansion);
             generalConfig.put("infinityWithoutArrow", infinityWithoutArrow);
+            generalConfig.put("maxProtectionReduction", maxProtectionReduction);
             configMap.put("general", generalConfig);
             configMap.put("enchantments", MAX_LEVELS);
             
@@ -136,6 +139,7 @@ public class EnchantmentConfig {
                                 bowLootingEnchantment = getBoolean(generalMap, "bowLootingEnchantment", true);
                                 tridentEnchantmentExpansion = getBoolean(generalMap, "tridentEnchantmentExpansion", true);
                                 infinityWithoutArrow = getBoolean(generalMap, "infinityWithoutArrow", true);
+                                maxProtectionReduction = clampPercent(getInt(generalMap, "maxProtectionReduction", 90));
                             }
                         }
                         
@@ -192,6 +196,24 @@ public class EnchantmentConfig {
         return defaultValue;
     }
 
+    private static int getInt(Map<?, ?> map, String key, int defaultValue) {
+        Object value = map.get(key);
+        if (value instanceof Number) {
+            return ((Number) value).intValue();
+        } else if (value instanceof String) {
+            try {
+                return Integer.parseInt((String) value);
+            } catch (NumberFormatException e) {
+                return defaultValue;
+            }
+        }
+        return defaultValue;
+    }
+
+    private static int clampPercent(int value) {
+        return Math.max(0, Math.min(100, value));
+    }
+
     
     private static void loadIfNeeded() {
         if (!loaded) {
@@ -232,7 +254,7 @@ public class EnchantmentConfig {
             {"minecraft:smite", 5},                // 亡灵杀手
             {"minecraft:lure", 3},                 // 饵钓
             {"minecraft:fire_aspect", 2},          // 火焰附加
-            {"minecraft:sweeping", 5},             // 横扫之刃
+            {"minecraft:sweeping_edge", 5},        // 横扫之刃
             {"minecraft:blast_protection", 6},     // 爆炸保护
             {"minecraft:bane_of_arthropods", 5},   // 节肢杀手
             {"minecraft:thorns", 3},               // 荆棘
@@ -252,7 +274,7 @@ public class EnchantmentConfig {
             {"minecraft:knockback", 2},
             {"minecraft:fire_aspect", 2},
             {"minecraft:looting", 5},
-            {"minecraft:sweeping", 5},
+            {"minecraft:sweeping_edge", 5},
             {"minecraft:efficiency", 5},
             {"minecraft:unbreaking", 5},
             {"minecraft:fortune", 5},
@@ -411,6 +433,27 @@ public class EnchantmentConfig {
         loadIfNeeded();
         creatureHighEnchantmentArmor = value;
     }
+
+    /**
+     * 保护类附魔的最大减伤比例（百分比，0-100，默认90）。
+     * 原版会把所有保护点数固定截断到 20 点（即最多 80% 减伤），
+     * 所以把保护等级改高之后没有额外收益；这里不再卡 20 点，
+     * 而是用该配置作为新的减伤上限。
+     */
+    public static int getMaxProtectionReduction() {
+        loadIfNeeded();
+        return maxProtectionReduction;
+    }
+
+    public static void setMaxProtectionReduction(int value) {
+        loadIfNeeded();
+        maxProtectionReduction = clampPercent(value);
+    }
+
+    /** 减伤计算用的比例（0.0-1.0） */
+    public static float getMaxProtectionReductionRatio() {
+        return getMaxProtectionReduction() / 100.0F;
+    }
     
     // 同步相关方法
     public static void setIsServer(boolean value) {
@@ -475,6 +518,7 @@ public class EnchantmentConfig {
         bowLootingEnchantment = true;
         tridentEnchantmentExpansion = true;
         infinityWithoutArrow = true;
+        maxProtectionReduction = 90;
         // 保存到配置文件
         save();
     }
