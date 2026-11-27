@@ -21,7 +21,9 @@ jobs:
           java-version: '21'
           cache: gradle
       - name: Prepare build
-        run: chmod +x gradlew neoforge/gradlew
+        run: |
+          sed -i '/^org.gradle.java.home/d' gradle.properties
+          chmod +x gradlew neoforge/gradlew
       - name: Build Fabric
         run: ./gradlew build --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
@@ -40,7 +42,9 @@ jobs:
           java-version: '21'
           cache: gradle
       - name: Prepare build
-        run: chmod +x gradlew neoforge/gradlew
+        run: |
+          sed -i '/^org.gradle.java.home/d' gradle.properties
+          chmod +x gradlew neoforge/gradlew
       - name: Build NeoForge
         run: ./gradlew build --no-daemon --stacktrace --no-configuration-cache
         working-directory: neoforge
