@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+    branches: [ "1.20.1" ]
+  pull_request:
+    branches: [ "1.20.1" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fabric:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Remove local Java home paths
+        run: sed -i '/^org.gradle.java.home/d' gradle.properties forge/gradle.properties
+      - name: Build Fabric
+        run: ./gradlew build --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: enchant-enhancement-fabric-1.20.1
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+  forge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Remove local Java home paths
+        run: sed -i '/^org.gradle.java.home/d' gradle.properties forge/gradle.properties
+      - name: Build Forge
+        run: ./gradlew build --no-daemon --stacktrace
+        working-directory: forge
+      - uses: actions/upload-artifact@v4
+        with:
+          name: enchant-enhancement-forge-1.20.1
+          path: forge/build/libs/*.jar
+          if-no-files-found: error
