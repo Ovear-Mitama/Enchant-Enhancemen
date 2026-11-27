@@ -1,0 +1,41 @@
+{
+	"required": true,
+	"package": "enchant.enhancement.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"refmap": "enchant-enhancement.refmap.json",
+	"mixins": [
+		"EnchantmentMixin",
+		"DamageEnchantmentMixin",
+		"ProtectionEnchantmentMixin",
+		"PowerEnchantmentMixin",
+		"UnbreakingEnchantmentMixin",
+		"LuckEnchantmentMixin",
+		"FrostWalkerEnchantmentMixin",
+		"EfficiencyEnchantmentMixin",
+		"SweepingEnchantmentMixin",
+		"ImpalingEnchantmentMixin",
+		"KnockbackEnchantmentMixin",
+		"FireAspectEnchantmentMixin",
+		"PunchEnchantmentMixin",
+		"QuickChargeEnchantmentMixin",
+		"PiercingEnchantmentMixin",
+		"LureEnchantmentMixin",
+		"RespirationEnchantmentMixin",
+		"DepthStriderEnchantmentMixin",
+		"SoulSpeedEnchantmentMixin",
+		"SwiftSneakEnchantmentMixin",
+		"ThornsEnchantmentMixin",
+		"LoyaltyEnchantmentMixin",
+		"RiptideEnchantmentMixin",
+		"EnchantmentCompatibilityMixin",
+		"PlayerEntityMixin",
+		"TridentAttackMixin",
+		"CombatRulesMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

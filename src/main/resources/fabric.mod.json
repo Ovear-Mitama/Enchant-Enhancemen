@@ -20,8 +20,8 @@
 			"enchant.enhancement.EnchantEnhancement"
 		],
 		"client": [
-			"enchant.enhancement.client.KeyBindings",
-			"enchant.enhancement.EnchantEnhancementClient"
+			"enchant.enhancement.EnchantEnhancementClient",
+			"enchant.enhancement.client.KeyBindings"
 		],
 		"modmenu": [
 			"enchant.enhancement.integration.ModMenuIntegration"

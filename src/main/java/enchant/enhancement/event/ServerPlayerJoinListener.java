@@ -1,76 +1,76 @@
 package enchant.enhancement.event;
 
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
 import enchant.enhancement.config.EnchantmentConfig;
 import enchant.enhancement.network.ConfigSyncPacket;
 import enchant.enhancement.network.EnchantNetwork;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ServerPlayerJoinListener {
-    private static MinecraftServer serverInstance;
-    // 等待同步的玩家及其延迟（tick）
-    private static final Map<UUID, Integer> pendingSyncPlayers = new HashMap<>();
-    private static final int SYNC_DELAY_TICKS = 40; // 2秒后同步
+    private static MinecraftServer server;
+    // 记录需要同步的玩家及其延迟计时器
+    private static final Map<ServerPlayer, Integer> pendingSyncPlayers = new ConcurrentHashMap<>();
 
-    public static void register() {
-        // 捕获服务器实例
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            serverInstance = server;
-            pendingSyncPlayers.clear();
-        });
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-            serverInstance = null;
-            pendingSyncPlayers.clear();
-        });
+    public static void register(MinecraftServer serverInstance) {
+        server = serverInstance;
 
-        // 玩家加入时加入等待队列
+        // 注册玩家加入事件
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            pendingSyncPlayers.put(handler.getPlayer().getUuid(), SYNC_DELAY_TICKS);
+            // 40 tick 延迟后同步配置
+            pendingSyncPlayers.put(handler.getPlayer(), 40);
         });
 
-        // 玩家断开时从队列移除
+        // 注册玩家断开连接事件，清理待同步记录
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            pendingSyncPlayers.remove(handler.getPlayer().getUuid());
-        });
-
-        // 每个 tick 处理等待队列
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (pendingSyncPlayers.isEmpty()) return;
-
-            Iterator<Map.Entry<UUID, Integer>> it = pendingSyncPlayers.entrySet().iterator();
-            while (it.hasNext()) {
-                Map.Entry<UUID, Integer> entry = it.next();
-                int remaining = entry.getValue() - 1;
-                if (remaining <= 0) {
-                    ServerPlayerEntity player = server.getPlayerManager().getPlayer(entry.getKey());
-                    if (player != null) {
-                        sendConfigSyncPacket(player);
-                    }
-                    it.remove();
-                } else {
-                    entry.setValue(remaining);
-                }
-            }
+            pendingSyncPlayers.remove(handler.getPlayer());
         });
     }
 
-    // 向所有在线玩家同步配置
-    public static void syncToAllPlayers() {
-        if (serverInstance == null) return;
-        for (ServerPlayerEntity player : serverInstance.getPlayerManager().getPlayerList()) {
-            sendConfigSyncPacket(player);
+    // 每tick调用，处理延迟同步队列
+    public static void tickPendingSync() {
+        if (server == null) return;
+
+        Iterator<Map.Entry<ServerPlayer, Integer>> it = pendingSyncPlayers.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<ServerPlayer, Integer> entry = it.next();
+            ServerPlayer player = entry.getKey();
+            int ticks = entry.getValue();
+
+            if (player.hasDisconnected()) {
+                it.remove();
+                continue;
+            }
+
+            ticks--;
+            if (ticks <= 0) {
+                it.remove();
+                sendConfigSyncPacket(player);
+            } else {
+                // ConcurrentHashMap entry.setValue 不支持，改用 remove + put
+                it.remove();
+                pendingSyncPlayers.put(player, ticks);
+            }
         }
     }
 
-    private static void sendConfigSyncPacket(ServerPlayerEntity player) {
+    // 向所有在线玩家同步配置
+    public static void syncToAllPlayers(Map<String, Object> generalConfig, Map<String, Integer> enchantmentsConfig) {
+        if (server == null) return;
+
+        ConfigSyncPacket packet = new ConfigSyncPacket(generalConfig, enchantmentsConfig);
+
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            EnchantNetwork.sendToPlayer(player, packet);
+        }
+    }
+
+    private static void sendConfigSyncPacket(ServerPlayer player) {
         // 构建常规配置
         Map<String, Object> generalConfig = new HashMap<>();
         generalConfig.put("mergeHighEnchantments", EnchantmentConfig.isMergeHighEnchantments());
@@ -82,7 +82,8 @@ public class ServerPlayerJoinListener {
         generalConfig.put("bowLootingEnchantment", EnchantmentConfig.isBowLootingEnchantment());
         generalConfig.put("tridentEnchantmentExpansion", EnchantmentConfig.isTridentEnchantmentExpansion());
         generalConfig.put("infinityWithoutArrow", EnchantmentConfig.isInfinityWithoutArrow());
-        
+        generalConfig.put("maxProtectionReduction", EnchantmentConfig.getMaxProtectionReduction());
+
         // 构建附魔配置
         Map<String, Integer> enchantmentsConfig = new HashMap<>();
         for (var entry : EnchantmentConfig.getAllLevels().entrySet()) {
@@ -90,9 +91,6 @@ public class ServerPlayerJoinListener {
         }
 
         // 创建并发送数据包
-        ConfigSyncPacket packet = new ConfigSyncPacket(generalConfig, enchantmentsConfig);
-        PacketByteBuf buf = PacketByteBufs.create();
-        packet.write(buf);
-        ServerPlayNetworking.send(player, EnchantNetwork.CONFIG_SYNC_ID, buf);
+        EnchantNetwork.sendToPlayer(player, new ConfigSyncPacket(generalConfig, enchantmentsConfig));
     }
 }
