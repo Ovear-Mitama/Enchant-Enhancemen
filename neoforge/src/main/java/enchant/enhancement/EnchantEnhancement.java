@@ -5,10 +5,12 @@ import enchant.enhancement.config.EnchantmentConfig;
 import enchant.enhancement.event.ServerPlayerJoinListener;
 import enchant.enhancement.network.EnchantNetwork;
 import enchant.enhancement.platform.EnchantEnhancementPlatform;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -24,6 +26,11 @@ public class EnchantEnhancement {
     public EnchantEnhancement(IEventBus modEventBus, ModContainer modContainer) {
         // 注入平台实现（配置目录等）
         EnchantEnhancementPlatform.setInstance(new EnchantEnhancementPlatformImpl());
+
+        // 配置界面工厂必须在 Mod 构造阶段注册
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            EnchantEnhancementClient.registerConfigScreen(modContainer);
+        }
 
         // 注册网络 payload（MOD 总线）
         modEventBus.addListener(EnchantNetwork::register);
