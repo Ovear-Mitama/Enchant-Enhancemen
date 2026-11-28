@@ -15,6 +15,7 @@
 	"license": "Apache-2.0",
 	"icon": "assets/enchant-enhancement/icon.png",
 	"environment": "*",
+	"accessWidener": "enchant-enhancement.accesswidener",
 	"entrypoints": {
 		"main": [
 			"enchant.enhancement.EnchantEnhancement"

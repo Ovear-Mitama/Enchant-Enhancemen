@@ -44,6 +44,8 @@ dependencies {
 }
 
 loom {
+    accessWidenerPath = file("src/main/resources/enchant-enhancement.accesswidener")
+
     runs {
         client {
             vmArgs '-Xmx768m', '-XX:+UseParallelGC', '-XX:HeapBaseMinAddress=2g', '-XX:ReservedCodeCacheSize=64m'
