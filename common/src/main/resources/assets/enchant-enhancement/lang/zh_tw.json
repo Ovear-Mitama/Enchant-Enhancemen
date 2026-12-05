@@ -48,5 +48,7 @@
   "config.enchant_enhancement.group.weapons": "劍/斧/重錘",
   "config.enchant_enhancement.group.bows": "弓/弩",
   "config.enchant_enhancement.group.tridents": "三叉戟",
-  "config.enchant_enhancement.group.general": "通用"
+  "config.enchant_enhancement.group.general": "通用",
+  "config.enchant_enhancement.toggle.on": "開啟",
+  "config.enchant_enhancement.toggle.off": "關閉"
 }

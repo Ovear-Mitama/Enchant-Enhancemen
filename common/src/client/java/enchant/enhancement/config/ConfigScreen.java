@@ -1,8 +1,8 @@
 package enchant.enhancement.config;
 
-import mitama.configlib.client.gui.BooleanOptionEntry;
 import mitama.configlib.client.gui.OptionEntry;
 import mitama.configlib.client.gui.ResetButtonEntry;
+import mitama.configlib.client.gui.StyledButton;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -190,10 +190,7 @@ public class ConfigScreen extends mitama.configlib.client.gui.ConfigScreen {
 
     private void addSetting(String labelKey, String tooltipKey, boolean value, Consumer<Boolean> onChange) {
         Component tooltip = tooltipKey == null ? null : Component.translatable(tooltipKey);
-        addOption(new BooleanOptionEntry(labelKey, value, newValue -> {
-            onChange.accept(newValue);
-            markChanged();
-        }, tooltip));
+        addOption(new ToggleEntry(labelKey, value, onChange, tooltip));
     }
 
     private void buildEnchantmentTab() {
@@ -203,8 +200,7 @@ public class ConfigScreen extends mitama.configlib.client.gui.ConfigScreen {
             if (ids.isEmpty()) continue;
 
             addOption(new ExpandableHeaderEntry("config.enchant_enhancement.group." + groupName,
-                groupName, expanded -> {
-                }));
+                groupName, expanded -> refreshOptions()));
 
             if (isExpanded(groupName)) {
                 for (ResourceLocation enchantmentId : ids) {
@@ -374,6 +370,51 @@ public class ConfigScreen extends mitama.configlib.client.gui.ConfigScreen {
             }
         }
         return result.toString().trim();
+    }
+
+    private class ToggleEntry extends OptionEntry {
+        private final StyledButton button;
+        private boolean state;
+
+        ToggleEntry(String labelKey, boolean initial, Consumer<Boolean> onChange, Component tooltip) {
+            setLabel(labelKey);
+            this.state = initial;
+            StyledButton[] ref = new StyledButton[1];
+            ref[0] = new StyledButton(0, 0, CONTROL_WIDTH, CONTROL_HEIGHT, toggleText(initial), () -> {
+                this.state = !this.state;
+                ref[0].setMessage(toggleText(this.state));
+                onChange.accept(this.state);
+                markChanged();
+            });
+            this.button = ref[0];
+            if (tooltip != null) {
+                setHoverTooltip(tooltip);
+            }
+        }
+
+        private Component toggleText(boolean enabled) {
+            String key = enabled
+                ? "config.enchant_enhancement.toggle.on"
+                : "config.enchant_enhancement.toggle.off";
+            return Component.translatable(key).withColor(enabled ? 0xFFB5F0C6 : 0xFFFC887E);
+        }
+
+        @Override
+        public void renderContent(GuiGraphics guiGraphics, int index, int y, int x, int entryWidth,
+                                  int entryHeight, int mouseX, int mouseY, boolean hovered, float delta) {
+            renderLabel(guiGraphics, x, y);
+            renderButton(guiGraphics, this.button, x, y, entryWidth, mouseX, mouseY, delta);
+        }
+
+        @Override
+        public List<? extends GuiEventListener> children() {
+            return Collections.singletonList(this.button);
+        }
+
+        @Override
+        public List<? extends NarratableEntry> narratables() {
+            return Collections.singletonList(this.button);
+        }
     }
 
     private class EnchantmentLevelEntry extends OptionEntry {
