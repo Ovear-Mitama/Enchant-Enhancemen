@@ -86,6 +86,8 @@ public class ServerPlayerJoinListener {
         generalConfig.put("tridentEnchantmentExpansion", EnchantmentConfig.isTridentEnchantmentExpansion());
         generalConfig.put("infinityWithoutArrow", EnchantmentConfig.isInfinityWithoutArrow());
         generalConfig.put("maxProtectionReduction", EnchantmentConfig.getMaxProtectionReduction());
+        generalConfig.put("durabilityBaseDivisor", EnchantmentConfig.getDurabilityBaseDivisor());
+        generalConfig.put("durabilityToughnessFactor", EnchantmentConfig.getDurabilityToughnessFactor());
 
         // 构建附魔配置
         Map<String, Integer> enchantmentsConfig = new HashMap<>();

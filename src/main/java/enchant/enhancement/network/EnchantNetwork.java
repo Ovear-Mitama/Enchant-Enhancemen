@@ -24,6 +24,9 @@ public class EnchantNetwork {
     }
 
     public static void sendToPlayer(ServerPlayer player, ConfigSyncPacket packet) {
+        if (!ServerPlayNetworking.canSend(player, CONFIG_SYNC_ID)) {
+            return;
+        }
         FriendlyByteBuf buf = PacketByteBufs.create();
         packet.write(buf);
         ServerPlayNetworking.send(player, CONFIG_SYNC_ID, buf);

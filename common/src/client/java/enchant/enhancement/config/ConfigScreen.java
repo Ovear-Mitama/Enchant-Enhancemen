@@ -60,6 +60,8 @@ public class ConfigScreen extends Screen {
     private boolean uiBowLootingEnchantment;
     private boolean uiTridentEnchantmentExpansion;
     private boolean uiInfinityWithoutArrow;
+    private double uiDurabilityBaseDivisor;
+    private double uiDurabilityToughnessFactor;
 
     private int resetButtonState = 0;
     private long resetButtonTime = 0;
@@ -83,6 +85,8 @@ public class ConfigScreen extends Screen {
         this.uiBowLootingEnchantment = EnchantmentConfig.isBowLootingEnchantment();
         this.uiTridentEnchantmentExpansion = EnchantmentConfig.isTridentEnchantmentExpansion();
         this.uiInfinityWithoutArrow = EnchantmentConfig.isInfinityWithoutArrow();
+        this.uiDurabilityBaseDivisor = EnchantmentConfig.getDurabilityBaseDivisor();
+        this.uiDurabilityToughnessFactor = EnchantmentConfig.getDurabilityToughnessFactor();
     }
 
     public static Function<Screen, Screen> getFactory() {
@@ -288,6 +292,20 @@ public class ConfigScreen extends Screen {
                     return getToggleText(value);
                 });
 
+            addNumericEntry(query, "config.enchant_enhancement.setting.durability_base_divisor",
+                "config.enchant_enhancement.tooltip.durability_base_divisor",
+                uiDurabilityBaseDivisor, value -> {
+                    uiDurabilityBaseDivisor = value;
+                    if (!isReadOnly) EnchantmentConfig.setDurabilityBaseDivisor(value);
+                });
+
+            addNumericEntry(query, "config.enchant_enhancement.setting.durability_toughness_factor",
+                "config.enchant_enhancement.tooltip.durability_toughness_factor",
+                uiDurabilityToughnessFactor, value -> {
+                    uiDurabilityToughnessFactor = value;
+                    if (!isReadOnly) EnchantmentConfig.setDurabilityToughnessFactor(value);
+                });
+
             Component resetLabel = Component.translatable("config.enchant_enhancement.button.reset");
             if (matches(query, resetLabel)) {
                 listWidget.addListEntry(new ResetButtonEntry());
@@ -346,6 +364,15 @@ public class ConfigScreen extends Screen {
         listWidget.addListEntry(new GeneralSettingEntry(label, getter.getAsBoolean(), onToggle, tooltip));
     }
 
+    private void addNumericEntry(String query, String labelKey, String tooltipKey,
+                                 double initialValue, java.util.function.DoubleConsumer onChange) {
+        Component label = Component.translatable(labelKey);
+        if (!matches(query, label)) return;
+
+        Component tooltip = tooltipKey == null ? null : Component.translatable(tooltipKey);
+        listWidget.addListEntry(new NumericSettingEntry(label, initialValue, onChange, tooltip));
+    }
+
     private boolean matches(String query, Component label) {
         return query.isEmpty() || label.getString().toLowerCase(Locale.ROOT).contains(query);
     }
@@ -367,6 +394,8 @@ public class ConfigScreen extends Screen {
             uiBowLootingEnchantment = true;
             uiTridentEnchantmentExpansion = true;
             uiInfinityWithoutArrow = true;
+            uiDurabilityBaseDivisor = 4.0;
+            uiDurabilityToughnessFactor = 0.2;
 
             if (!isReadOnly) {
                 EnchantmentConfig.setMergeHighEnchantments(true);
@@ -378,6 +407,8 @@ public class ConfigScreen extends Screen {
                 EnchantmentConfig.setBowLootingEnchantment(true);
                 EnchantmentConfig.setTridentEnchantmentExpansion(true);
                 EnchantmentConfig.setInfinityWithoutArrow(true);
+                EnchantmentConfig.setDurabilityBaseDivisor(4.0);
+                EnchantmentConfig.setDurabilityToughnessFactor(0.2);
 
                 EnchantmentConfig.resetToDefaults();
                 enchantmentLevels.clear();
@@ -410,6 +441,18 @@ public class ConfigScreen extends Screen {
                 enchantmentLevels.putAll(EnchantmentConfig.getDefaultLevels());
             }
 
+            this.uiMergeHighEnchantments = true;
+            this.uiLootHighEnchantments = true;
+            this.uiCreatureHighEnchantmentArmor = false;
+            this.uiArmorProtectionCompatibility = true;
+            this.uiWeaponEnchantmentCompatibility = true;
+            this.uiAxeEnchantmentExpansion = true;
+            this.uiBowLootingEnchantment = true;
+            this.uiTridentEnchantmentExpansion = true;
+            this.uiInfinityWithoutArrow = true;
+            this.uiDurabilityBaseDivisor = 4.0;
+            this.uiDurabilityToughnessFactor = 0.2;
+
             groupExpandedStates.clear();
             initializeGroups();
             updateListContent();
@@ -428,6 +471,8 @@ public class ConfigScreen extends Screen {
             generalConfig.put("bowLootingEnchantment", uiBowLootingEnchantment);
             generalConfig.put("tridentEnchantmentExpansion", uiTridentEnchantmentExpansion);
             generalConfig.put("infinityWithoutArrow", uiInfinityWithoutArrow);
+            generalConfig.put("durabilityBaseDivisor", uiDurabilityBaseDivisor);
+            generalConfig.put("durabilityToughnessFactor", uiDurabilityToughnessFactor);
 
             Map<String, Integer> enchantConfig = new HashMap<>();
             for (Map.Entry<ResourceLocation, Integer> entry : enchantmentLevels.entrySet()) {
@@ -937,6 +982,79 @@ public class ConfigScreen extends Screen {
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button) {
             return this.toggleButton.mouseClicked(mouseX, mouseY, button);
+        }
+    }
+
+    public class NumericSettingEntry extends OptionEntry {
+        private final Component label;
+        private final EditBox valueField;
+        private final java.util.function.DoubleConsumer onChange;
+
+        public NumericSettingEntry(Component label, double initialValue,
+                                   java.util.function.DoubleConsumer onChange, Component tooltip) {
+            this.label = label;
+            this.onChange = onChange;
+            setTooltip(tooltip);
+            this.valueField = new EditBox(ConfigScreen.this.font, 0, 0, CONTROL_WIDTH - 8, 12, Component.empty());
+            this.valueField.setMaxLength(10);
+            this.valueField.setTextColor(0xFFFFFF);
+            this.valueField.setTextColorUneditable(0xFFFFFF);
+            this.valueField.setBordered(false);
+            this.valueField.setValue(formatNumber(initialValue));
+            this.valueField.setResponder(text -> {
+                Double parsed = parseNumber(text);
+                if (parsed != null) {
+                    this.valueField.setTextColor(0xFFFFFF);
+                    this.onChange.accept(parsed);
+                } else {
+                    this.valueField.setTextColor(0xFF6666);
+                }
+            });
+            ConfigScreen.this.registerField(this.valueField);
+        }
+
+        private String formatNumber(double value) {
+            if (value == Math.rint(value)) {
+                return String.valueOf((long) value);
+            }
+            return String.valueOf(value);
+        }
+
+        private Double parseNumber(String text) {
+            if (text == null) return null;
+            String trimmed = text.trim();
+            if (trimmed.isEmpty()) return null;
+            try {
+                double parsed = Double.parseDouble(trimmed);
+                if (Double.isNaN(parsed) || Double.isInfinite(parsed) || parsed < 0.0) {
+                    return null;
+                }
+                return parsed;
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+
+        @Override
+        protected void renderContent(GuiGraphics context, int index, int y, int x, int entryWidth, int entryHeight,
+                                     int mouseX, int mouseY, boolean hovered, float delta) {
+            renderLabel(context, label, x, y);
+            int bx = controlX(x, entryWidth);
+            int by = controlY(y);
+            renderFieldFrame(context, bx, by,
+                this.valueField.isFocused() || this.valueField.isMouseOver(mouseX, mouseY));
+            this.valueField.setX(bx + 4);
+            this.valueField.setY(by + 6);
+            this.valueField.render(context, mouseX, mouseY, delta);
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            if (this.valueField.mouseClicked(mouseX, mouseY, button)) {
+                ConfigScreen.this.focusField(this.valueField);
+                return true;
+            }
+            return false;
         }
     }
 

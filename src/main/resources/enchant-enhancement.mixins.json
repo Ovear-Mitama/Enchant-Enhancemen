@@ -29,7 +29,8 @@
 		"EnchantmentCompatibilityMixin",
 		"PlayerEntityMixin",
 		"TridentAttackMixin",
-		"CombatRulesMixin"
+		"CombatRulesMixin",
+		"ItemStackMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
