@@ -37,6 +37,8 @@ public class EnchantmentConfig {
     private static boolean infinityWithoutArrow = true;
     // 保护类附魔的最大减伤比例（百分比，0-100）
     private static int maxProtectionReduction = 90;
+    private static double durabilityBaseDivisor = 4.0;
+    private static double durabilityToughnessFactor = 0.2;
     private static boolean loaded = false;
     // 同步相关
     private static boolean isServer = false;
@@ -78,6 +80,8 @@ public class EnchantmentConfig {
             generalConfig.put("tridentEnchantmentExpansion", tridentEnchantmentExpansion);
             generalConfig.put("infinityWithoutArrow", infinityWithoutArrow);
             generalConfig.put("maxProtectionReduction", maxProtectionReduction);
+            generalConfig.put("durabilityBaseDivisor", durabilityBaseDivisor);
+            generalConfig.put("durabilityToughnessFactor", durabilityToughnessFactor);
             configMap.put("general", generalConfig);
             configMap.put("enchantments", MAX_LEVELS);
             
@@ -140,6 +144,8 @@ public class EnchantmentConfig {
                                 tridentEnchantmentExpansion = getBoolean(generalMap, "tridentEnchantmentExpansion", true);
                                 infinityWithoutArrow = getBoolean(generalMap, "infinityWithoutArrow", true);
                                 maxProtectionReduction = clampPercent(getInt(generalMap, "maxProtectionReduction", 90));
+                                durabilityBaseDivisor = clampBaseDivisor(getDouble(generalMap, "durabilityBaseDivisor", 4.0));
+                                durabilityToughnessFactor = clampToughnessFactor(getDouble(generalMap, "durabilityToughnessFactor", 0.2));
                             }
                         }
                         
@@ -212,6 +218,34 @@ public class EnchantmentConfig {
 
     private static int clampPercent(int value) {
         return Math.max(0, Math.min(100, value));
+    }
+
+    private static double getDouble(Map<?, ?> map, String key, double defaultValue) {
+        Object value = map.get(key);
+        if (value instanceof Number) {
+            return ((Number) value).doubleValue();
+        } else if (value instanceof String) {
+            try {
+                return Double.parseDouble((String) value);
+            } catch (NumberFormatException e) {
+                return defaultValue;
+            }
+        }
+        return defaultValue;
+    }
+
+    private static double clampBaseDivisor(double value) {
+        if (Double.isNaN(value) || value < 0.01) {
+            return 0.01;
+        }
+        return value;
+    }
+
+    private static double clampToughnessFactor(double value) {
+        if (Double.isNaN(value) || value < 0.0) {
+            return 0.0;
+        }
+        return value;
     }
 
     
@@ -454,6 +488,26 @@ public class EnchantmentConfig {
     public static float getMaxProtectionReductionRatio() {
         return getMaxProtectionReduction() / 100.0F;
     }
+
+    public static double getDurabilityBaseDivisor() {
+        loadIfNeeded();
+        return durabilityBaseDivisor;
+    }
+
+    public static void setDurabilityBaseDivisor(double value) {
+        loadIfNeeded();
+        durabilityBaseDivisor = clampBaseDivisor(value);
+    }
+
+    public static double getDurabilityToughnessFactor() {
+        loadIfNeeded();
+        return durabilityToughnessFactor;
+    }
+
+    public static void setDurabilityToughnessFactor(double value) {
+        loadIfNeeded();
+        durabilityToughnessFactor = clampToughnessFactor(value);
+    }
     
     // 同步相关方法
     public static void setIsServer(boolean value) {
@@ -487,6 +541,8 @@ public class EnchantmentConfig {
             bowLootingEnchantment = getBoolean(generalConfig, "bowLootingEnchantment", true);
             tridentEnchantmentExpansion = getBoolean(generalConfig, "tridentEnchantmentExpansion", true);
             infinityWithoutArrow = getBoolean(generalConfig, "infinityWithoutArrow", true);
+            durabilityBaseDivisor = clampBaseDivisor(getDouble(generalConfig, "durabilityBaseDivisor", 4.0));
+            durabilityToughnessFactor = clampToughnessFactor(getDouble(generalConfig, "durabilityToughnessFactor", 0.2));
         }
         
         if (enchantmentsConfig != null) {
@@ -519,6 +575,8 @@ public class EnchantmentConfig {
         tridentEnchantmentExpansion = true;
         infinityWithoutArrow = true;
         maxProtectionReduction = 90;
+        durabilityBaseDivisor = 4.0;
+        durabilityToughnessFactor = 0.2;
         // 保存到配置文件
         save();
     }

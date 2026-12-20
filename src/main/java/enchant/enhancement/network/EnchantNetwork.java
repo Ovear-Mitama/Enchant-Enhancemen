@@ -1,7 +1,6 @@
 package enchant.enhancement.network;
 
 import enchant.enhancement.EnchantEnhancement;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -17,17 +16,8 @@ public class EnchantNetwork {
         ConfigSyncPayload::new
     );
 
-    public static void registerServerPackets() {
-        // 服务器不需要注册客户端发送的包
-    }
-
-    public static void registerClientPackets() {
+    public static void registerPayloads() {
         PayloadTypeRegistry.playS2C().register(CONFIG_SYNC_PACKET, CONFIG_SYNC_CODEC);
-        ClientPlayNetworking.registerGlobalReceiver(CONFIG_SYNC_PACKET, (payload, context) -> {
-            context.client().execute(() -> {
-                payload.packet().handle();
-            });
-        });
     }
 
     public record ConfigSyncPayload(ConfigSyncPacket packet) implements CustomPacketPayload {

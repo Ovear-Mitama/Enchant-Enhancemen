@@ -2,6 +2,7 @@ package enchant.enhancement;
 
 import enchant.enhancement.config.EnchantmentConfig;
 import enchant.enhancement.event.ServerPlayerJoinListener;
+import enchant.enhancement.network.EnchantNetwork;
 import enchant.enhancement.platform.EnchantEnhancementPlatform;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -19,6 +20,8 @@ public class EnchantEnhancement implements ModInitializer {
 	public void onInitialize() {
 		// 注入平台实现（配置目录等）
 		EnchantEnhancementPlatform.setInstance(new EnchantEnhancementPlatformImpl());
+
+		EnchantNetwork.registerPayloads();
 
 		// 服务端启动时初始化（专用服务器和LAN集成服务器统一处理）
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> {

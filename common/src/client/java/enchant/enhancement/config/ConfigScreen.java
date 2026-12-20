@@ -1,5 +1,6 @@
 package enchant.enhancement.config;
 
+import mitama.configlib.client.gui.NumericEntry;
 import mitama.configlib.client.gui.OptionEntry;
 import mitama.configlib.client.gui.ResetButtonEntry;
 import mitama.configlib.client.gui.StyledButton;
@@ -41,6 +42,8 @@ public class ConfigScreen extends mitama.configlib.client.gui.ConfigScreen {
     private boolean uiBowLootingEnchantment;
     private boolean uiTridentEnchantmentExpansion;
     private boolean uiInfinityWithoutArrow;
+    private float uiDurabilityBaseDivisor;
+    private float uiDurabilityToughnessFactor;
 
     private final Map<String, List<ResourceLocation>> enchantmentGroups = new LinkedHashMap<>();
 
@@ -57,6 +60,8 @@ public class ConfigScreen extends mitama.configlib.client.gui.ConfigScreen {
         this.uiBowLootingEnchantment = EnchantmentConfig.isBowLootingEnchantment();
         this.uiTridentEnchantmentExpansion = EnchantmentConfig.isTridentEnchantmentExpansion();
         this.uiInfinityWithoutArrow = EnchantmentConfig.isInfinityWithoutArrow();
+        this.uiDurabilityBaseDivisor = (float) EnchantmentConfig.getDurabilityBaseDivisor();
+        this.uiDurabilityToughnessFactor = (float) EnchantmentConfig.getDurabilityToughnessFactor();
     }
 
     public static Function<Screen, Screen> getFactory() {
@@ -181,6 +186,20 @@ public class ConfigScreen extends mitama.configlib.client.gui.ConfigScreen {
                 if (!isReadOnly) EnchantmentConfig.setInfinityWithoutArrow(value);
             });
 
+        addOption(new NumericEntry("config.enchant_enhancement.setting.durability_base_divisor",
+            uiDurabilityBaseDivisor, value -> {
+                uiDurabilityBaseDivisor = value;
+                if (!isReadOnly) EnchantmentConfig.setDurabilityBaseDivisor(value);
+                markChanged();
+            }, Component.translatable("config.enchant_enhancement.tooltip.durability_base_divisor")));
+
+        addOption(new NumericEntry("config.enchant_enhancement.setting.durability_toughness_factor",
+            uiDurabilityToughnessFactor, value -> {
+                uiDurabilityToughnessFactor = value;
+                if (!isReadOnly) EnchantmentConfig.setDurabilityToughnessFactor(value);
+                markChanged();
+            }, Component.translatable("config.enchant_enhancement.tooltip.durability_toughness_factor")));
+
         addOption(new ResetButtonEntry("config.enchant_enhancement.button.reset",
             Component.translatable("config.enchant_enhancement.button.reset"),
             Component.translatable("config.enchant_enhancement.button.reset_confirm"),
@@ -262,6 +281,8 @@ public class ConfigScreen extends mitama.configlib.client.gui.ConfigScreen {
         uiBowLootingEnchantment = true;
         uiTridentEnchantmentExpansion = true;
         uiInfinityWithoutArrow = true;
+        uiDurabilityBaseDivisor = 4.0F;
+        uiDurabilityToughnessFactor = 0.2F;
 
         if (!isReadOnly) {
             EnchantmentConfig.setMergeHighEnchantments(true);
@@ -273,6 +294,8 @@ public class ConfigScreen extends mitama.configlib.client.gui.ConfigScreen {
             EnchantmentConfig.setBowLootingEnchantment(true);
             EnchantmentConfig.setTridentEnchantmentExpansion(true);
             EnchantmentConfig.setInfinityWithoutArrow(true);
+            EnchantmentConfig.setDurabilityBaseDivisor(4.0);
+            EnchantmentConfig.setDurabilityToughnessFactor(0.2);
 
             EnchantmentConfig.resetToDefaults();
             enchantmentLevels.clear();
@@ -317,6 +340,8 @@ public class ConfigScreen extends mitama.configlib.client.gui.ConfigScreen {
             generalConfig.put("bowLootingEnchantment", uiBowLootingEnchantment);
             generalConfig.put("tridentEnchantmentExpansion", uiTridentEnchantmentExpansion);
             generalConfig.put("infinityWithoutArrow", uiInfinityWithoutArrow);
+            generalConfig.put("durabilityBaseDivisor", (double) uiDurabilityBaseDivisor);
+            generalConfig.put("durabilityToughnessFactor", (double) uiDurabilityToughnessFactor);
 
             Map<String, Integer> enchantConfig = new HashMap<>();
             for (Map.Entry<ResourceLocation, Integer> entry : enchantmentLevels.entrySet()) {
@@ -346,6 +371,8 @@ public class ConfigScreen extends mitama.configlib.client.gui.ConfigScreen {
         uiBowLootingEnchantment = EnchantmentConfig.isBowLootingEnchantment();
         uiTridentEnchantmentExpansion = EnchantmentConfig.isTridentEnchantmentExpansion();
         uiInfinityWithoutArrow = EnchantmentConfig.isInfinityWithoutArrow();
+        uiDurabilityBaseDivisor = (float) EnchantmentConfig.getDurabilityBaseDivisor();
+        uiDurabilityToughnessFactor = (float) EnchantmentConfig.getDurabilityToughnessFactor();
 
         enchantmentLevels.clear();
         enchantmentLevels.putAll(EnchantmentConfig.getAllLevels());
